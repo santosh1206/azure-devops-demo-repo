@@ -1,7 +1,7 @@
 variable "resource_group_name" {
   type        = string
   description = "Name of the Azure Resource Group."
-  default     = "rg-prod-app-01"
+  default     = "rg-prod-app-02"
 }
 
 variable "location" {

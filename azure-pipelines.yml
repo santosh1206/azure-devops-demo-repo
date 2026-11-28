@@ -1,19 +1,98 @@
-# Starter pipeline
-# Start with a minimal pipeline that you can customize to build and deploy your code.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
-
 trigger:
-- main
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: 'ubuntu-latest'
 
-steps:
-- script: echo Hello, world!
-  displayName: 'Run a one-line script'
+variables:
+  azureServiceConnection: 'azuredevops' # Must match your Service Connection name
+  workingDirectory: '$(System.DefaultWorkingDirectory)' # Change if .tf files are in a subfolder (e.g., '$(System.DefaultWorkingDirectory)/infra')
+  bkstrgrg: 'rg-tfstate'
+  bkstrg: 'sttfstateunique123'
+  bkcontainer: 'tfstate'
+  bkkey: 'prod.terraform.tfstate'
 
-- script: |
-    echo Add other tasks to build, test, and deploy your project.
-    echo See https://aka.ms/yaml
-  displayName: 'Run a multi-line script'
+stages:
+  - stage: Plan
+    displayName: 'Terraform Validate & Plan'
+    jobs:
+      - job: TerraformPlan
+        steps:
+          - checkout: self
+
+          - task: AzureCLI@2
+            displayName: 'Terraform Init, Validate & Plan'
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              addSpnToEnvironment: true
+              workingDirectory: $(workingDirectory)
+              inlineScript: |
+                export ARM_CLIENT_ID=$servicePrincipalId
+                export ARM_OIDC_TOKEN=$idToken
+                export ARM_TENANT_ID=$tenantId
+                export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+                export ARM_USE_OIDC=true
+
+                terraform init \
+                  -backend-config="resource_group_name=$(bkstrgrg)" \
+                  -backend-config="storage_account_name=$(bkstrg)" \
+                  -backend-config="container_name=$(bkcontainer)" \
+                  -backend-config="key=$(bkkey)"
+
+                terraform fmt -check
+                terraform validate
+                terraform plan -out=tfplan
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Terraform Plan Artifact'
+            inputs:
+              targetPath: '$(workingDirectory)/tfplan'
+              artifact: 'tfplan'
+
+  - stage: Apply
+    displayName: 'Terraform Apply'
+    dependsOn: Plan
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: TerraformApply
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - download: current
+                  artifact: 'tfplan'
+
+                - task: AzureCLI@2
+                  displayName: 'Terraform Init & Apply'
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    scriptType: 'bash'
+                    scriptLocation: 'inlineScript'
+                    addSpnToEnvironment: true
+                    workingDirectory: $(workingDirectory)
+                    inlineScript: |
+                      export ARM_CLIENT_ID=$servicePrincipalId
+                      export ARM_OIDC_TOKEN=$idToken
+                      export ARM_TENANT_ID=$tenantId
+                      export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+                      export ARM_USE_OIDC=true
+
+                      terraform init \
+                        -backend-config="resource_group_name=$(bkstrgrg)" \
+                        -backend-config="storage_account_name=$(bkstrg)" \
+                        -backend-config="container_name=$(bkcontainer)" \
+                        -backend-config="key=$(bkkey)"
+
+                      terraform apply -auto-approve "$(Pipeline.Workspace)/tfplan/tfplan"

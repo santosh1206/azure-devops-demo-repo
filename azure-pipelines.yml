@@ -15,9 +15,10 @@ variables:
   azureServiceConnection: 'azuredevops' # Must match your Service Connection name
   workingDirectory: '$(System.DefaultWorkingDirectory)' # Change if .tf files are in a subfolder (e.g., '$(System.DefaultWorkingDirectory)/infra')
   bkstrgrg: 'rg-tfstate'
-  bkstrg: 'demostorgae123'
+  bkstrg: 'demostorgae123' # Verify spelling matches your Azure Storage Account name
   bkcontainer: 'tfstate'
   bkkey: 'demo.terraform.tfstate'
+  terraformVersion: '1.9.8'
 
 stages:
   - stage: Plan
@@ -26,6 +27,14 @@ stages:
       - job: TerraformPlan
         steps:
           - checkout: self
+
+          - bash: |
+              curl -sLo terraform.zip "https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip"
+              unzip -q terraform.zip
+              sudo mv terraform /usr/local/bin/
+              rm -f terraform.zip
+              terraform -version
+            displayName: 'Install Terraform CLI'
 
           - task: AzureCLI@2
             displayName: 'Terraform Init, Validate & Plan'
@@ -73,6 +82,14 @@ stages:
 
                 - download: current
                   artifact: 'tfplan'
+
+                - bash: |
+                    curl -sLo terraform.zip "https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip"
+                    unzip -q terraform.zip
+                    sudo mv terraform /usr/local/bin/
+                    rm -f terraform.zip
+                    terraform -version
+                  displayName: 'Install Terraform CLI'
 
                 - task: AzureCLI@2
                   displayName: 'Terraform Init & Apply'

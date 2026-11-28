@@ -15,9 +15,9 @@ variables:
   azureServiceConnection: 'azuredevops' # Must match your Service Connection name
   workingDirectory: '$(System.DefaultWorkingDirectory)' # Change if .tf files are in a subfolder (e.g., '$(System.DefaultWorkingDirectory)/infra')
   bkstrgrg: 'rg-tfstate'
-  bkstrg: 'sttfstateunique123'
+  bkstrg: 'demostorgae123'
   bkcontainer: 'tfstate'
-  bkkey: 'prod.terraform.tfstate'
+  bkkey: 'demo.terraform.tfstate'
 
 stages:
   - stage: Plan

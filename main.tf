@@ -21,7 +21,7 @@ resource "azurerm_subnet" "subnet" {
   virtual_network_name = azurerm_virtual_network.vnet.name
   address_prefixes     = var.subnet_address_prefixes
 }
-/*
+
 # Public IP
 resource "azurerm_public_ip" "pip" {
   name                = var.public_ip_name
@@ -31,7 +31,7 @@ resource "azurerm_public_ip" "pip" {
   sku                 = var.public_ip_sku
   tags                = var.tags
 }
-*/ 
+
 # Network Security Group
 resource "azurerm_network_security_group" "nsg" {
   name                = var.nsg_name
@@ -63,7 +63,7 @@ resource "azurerm_network_interface" "nic" {
     name                          = var.nic_ip_config_name
     subnet_id                     = azurerm_subnet.subnet.id
     private_ip_address_allocation = "Dynamic"
-    #public_ip_address_id          = azurerm_public_ip.pip.id
+    public_ip_address_id          = azurerm_public_ip.pip.id
   }
 }
 

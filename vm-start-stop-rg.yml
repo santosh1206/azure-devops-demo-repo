@@ -3,7 +3,7 @@ pr: none
 
 schedules:
   # Start all VMs in the RG Monday–Friday at 8:30 AM IST (03:00 UTC)
-  - cron: '0 3 * * 1-5'
+  - cron: '55 9 * * 1-5'
     displayName: 'Start_All_VMs'
     branches:
       include:
@@ -11,7 +11,7 @@ schedules:
     always: true
 
   # Stop (Deallocate) all VMs in the RG Monday–Friday at 8:00 PM IST (14:30 UTC)
-  - cron: '30 14 * * 1-5'
+  - cron: '45 9 * * 1-5'
     displayName: 'Stop_All_VMs'
     branches:
       include:
@@ -23,7 +23,7 @@ pool:
 
 variables:
   azureServiceConnection: 'azuredevops' # Your OIDC Service Connection
-  resourceGroupName: 'rg-prod-app-01'
+  resourceGroupName: 'rg-workload-prod-01'
 
 stages:
   - stage: StartAllVMs

@@ -2,17 +2,17 @@ trigger: none
 pr: none
 
 schedules:
-  # Start all VMs in the RG Monday–Friday at 8:30 AM IST (03:00 UTC)
-  - cron: '55 9 * * 1-5'
-    displayName: 'Start_All_VMs'
+  # Test Stop: 10:10 UTC = 3:40 PM IST (Change to '30 14 * * 1-5' for 8:00 PM IST)
+  - cron: '10 10 * * 1-5'
+    displayName: 'Stop_All_VMs'
     branches:
       include:
         - main
     always: true
 
-  # Stop (Deallocate) all VMs in the RG Monday–Friday at 8:00 PM IST (14:30 UTC)
-  - cron: '45 9 * * 1-5'
-    displayName: 'Stop_All_VMs'
+  # Test Start: 10:15 UTC = 3:45 PM IST (Change to '0 3 * * 1-5' for 8:30 AM IST)
+  - cron: '15 10 * * 1-5'
+    displayName: 'Start_All_VMs'
     branches:
       include:
         - main
@@ -22,35 +22,10 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  azureServiceConnection: 'azuredevops' # Your OIDC Service Connection
+  azureServiceConnection: 'azuredevops'
   resourceGroupName: 'rg-workload-prod-01'
 
 stages:
-  - stage: StartAllVMs
-    displayName: 'Start All VMs in Resource Group'
-    condition: eq(variables['Build.CronSchedule.DisplayName'], 'Start_All_VMs')
-    jobs:
-      - job: StartVMs
-        steps:
-          - task: AzureCLI@2
-            displayName: 'Discover & Start All VMs'
-            inputs:
-              azureSubscription: $(azureServiceConnection)
-              scriptType: 'bash'
-              scriptLocation: 'inlineScript'
-              inlineScript: |
-                VM_IDS=$(az vm list --resource-group "$(resourceGroupName)" --query "[].id" -o tsv)
-
-                if [ -z "$VM_IDS" ]; then
-                  echo "No VMs found in resource group $(resourceGroupName)."
-                  exit 0
-                fi
-
-                echo "Starting the following VMs:"
-                az vm list --resource-group "$(resourceGroupName)" --query "[].name" -o tsv
-
-                az vm start --ids $VM_IDS --no-wait
-
   - stage: StopAllVMs
     displayName: 'Deallocate All VMs in Resource Group'
     condition: eq(variables['Build.CronSchedule.DisplayName'], 'Stop_All_VMs')
@@ -75,3 +50,28 @@ stages:
                 az vm list --resource-group "$(resourceGroupName)" --query "[].name" -o tsv
 
                 az vm deallocate --ids $VM_IDS --no-wait
+
+  - stage: StartAllVMs
+    displayName: 'Start All VMs in Resource Group'
+    condition: eq(variables['Build.CronSchedule.DisplayName'], 'Start_All_VMs')
+    jobs:
+      - job: StartVMs
+        steps:
+          - task: AzureCLI@2
+            displayName: 'Discover & Start All VMs'
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                VM_IDS=$(az vm list --resource-group "$(resourceGroupName)" --query "[].id" -o tsv)
+
+                if [ -z "$VM_IDS" ]; then
+                  echo "No VMs found in resource group $(resourceGroupName)."
+                  exit 0
+                fi
+
+                echo "Starting the following VMs:"
+                az vm list --resource-group "$(resourceGroupName)" --query "[].name" -o tsv
+
+                az vm start --ids $VM_IDS --no-wait

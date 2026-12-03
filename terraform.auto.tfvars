@@ -1,6 +1,6 @@
 # Global / Resource Group
 resource_group_name = "rg-workload-prod-01"
-location            = "eastus"
+location            = "centralindia"
 tags = {
   Environment = "Production"
   ManagedBy   = "Terraform"

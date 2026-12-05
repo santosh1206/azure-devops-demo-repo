@@ -3,7 +3,7 @@ pr: none
 
 schedules:
   # Test Stop:  UTC Time Zone
-  - cron: '45 18 * * 1-7'
+  - cron: '45 18 * * *'
     displayName: 'Stop_All_VMs'
     branches:
       include:
@@ -11,7 +11,7 @@ schedules:
     always: true
 
   # Test Start: UTC Time zone
-  - cron: '50 18 * * 1-7'
+  - cron: '50 18 * * *'
     displayName: 'Start_All_VMs'
     branches:
       include:

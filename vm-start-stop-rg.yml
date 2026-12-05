@@ -2,16 +2,16 @@ trigger: none
 pr: none
 
 schedules:
-  # Test Stop: 10:10 UTC = 3:40 PM IST (Change to '30 14 * * 1-5' for 8:00 PM IST)
-  - cron: '10 10 * * 1-5'
+  # Test Stop:  UTC Time Zone
+  - cron: '45 18 * * 1-7'
     displayName: 'Stop_All_VMs'
     branches:
       include:
         - main
     always: true
 
-  # Test Start: 10:15 UTC = 3:45 PM IST (Change to '0 3 * * 1-5' for 8:30 AM IST)
-  - cron: '15 10 * * 1-5'
+  # Test Start: UTC Time zone
+  - cron: '50 18 * * 1-7'
     displayName: 'Start_All_VMs'
     branches:
       include:
